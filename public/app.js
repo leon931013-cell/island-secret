@@ -25,6 +25,7 @@ function renderGame(){
  $("eventStance").innerHTML=(ev.options||[]).map(o=>"<option value=\""+esc(o.id)+"\">"+esc(o.label)+"｜"+esc(o.desc)+"</option>").join("");
  if((ev.options||[]).some(o=>o.id===oldStance))$("eventStance").value=oldStance;
  $("eventStance").disabled=me.locked||state.phase!=="planning";
+ $("fund").closest("label").classList.toggle("hidden",ev.kind!=="fund");
  $("eventGoal").textContent=ev.kind==="fund"?"共同目標：全體投入至少 "+ev.goal+" 點資金":"每位玩家選擇立場；多數決將影響本回合公共局勢，個人選擇也會影響自己的資源。";
  $("players").innerHTML=state.players.filter(p=>p.id!==socket.id).map(p=>playerHTML(p,true)).join("");
  $("myRole").innerHTML=`<b>${esc(me.role.name)}</b><p>${esc(me.role.skill)}：${esc(me.role.desc)}</p>`;$("myMission").innerHTML=`<b>${esc(me.mission.name)}</b><p>${esc(me.mission.desc)}</p>`;
