@@ -85,7 +85,8 @@ const REAL_HISTORY={
 "1987":"1987 年 7 月 15 日臺灣解除戒嚴。解嚴是民主轉型的重要節點，但政治自由化與制度改革仍在其後持續推進。"
 };
 for(const e of EVENTS){e.actions=(ACTIONS[e.id]||[]).map(x=>({id:x[0],label:x[1],desc:x[2]}));e.realHistory=REAL_HISTORY[e.id]||e.background;}
-\nconst rand = a => a[Math.floor(Math.random()*a.length)];
+
+const rand = a => a[Math.floor(Math.random()*a.length)];
 const clamp = n => Math.max(0,Math.min(20,n));
 const roomCode = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const uid = () => crypto.randomUUID();
@@ -111,7 +112,21 @@ function finish(r){
  log(r,"八個歷史現場已經走完。請回顧你們留下的平行歷史，以及真實歷史中的人物與選擇。");
  emitRoom(r);
 }
-function resolve(r){\n const ps=[...r.players.values()];const counts={};\n for(const p of ps){const id=p.choice?.actionId;if(id)counts[id]=(counts[id]||0)+1;}\n const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);\n const winner=ranked.length&&(!ranked[1]||ranked[0][1]>ranked[1][1])?ranked[0][0]:null;\n const chosen=r.event.actions.find(a=>a.id===winner);\n const details=ps.map(p=>({name:p.name,role:p.role.name,action:r.event.actions.find(a=>a.id===p.choice?.actionId)?.label||"未能作出選擇"}));\n r.alternateHistory=chosen?{title:chosen.label,description:chosen.desc,details}:{title:"沒有形成共同決定",description:"玩家採取不同做法，現場沒有形成多數方案。有人選擇自保，有人試圖留下紀錄，也有人保持沉默。",details};\n r.realHistory=r.event.realHistory;\n for(const p of ps){const action=r.event.actions.find(a=>a.id===p.choice?.actionId);if(action)p.stats.turns++;}\n log(r,chosen?"多數行動："+chosen.label+"。"+chosen.desc:"本回合沒有形成多數行動，現場出現分歧。");\n for(const d of details)log(r,d.name+"（"+d.role+"）："+d.action);\n log(r,"平行歷史與真實歷史已揭曉。");r.phase="resolved";emitRoom(r);\n}\nfunction next(r){
+function resolve(r){
+ const ps=[...r.players.values()];const counts={};
+ for(const p of ps){const id=p.choice?.actionId;if(id)counts[id]=(counts[id]||0)+1;}
+ const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+ const winner=ranked.length&&(!ranked[1]||ranked[0][1]>ranked[1][1])?ranked[0][0]:null;
+ const chosen=r.event.actions.find(a=>a.id===winner);
+ const details=ps.map(p=>({name:p.name,role:p.role.name,action:r.event.actions.find(a=>a.id===p.choice?.actionId)?.label||"未能作出選擇"}));
+ r.alternateHistory=chosen?{title:chosen.label,description:chosen.desc,details}:{title:"沒有形成共同決定",description:"玩家採取不同做法，現場沒有形成多數方案。有人選擇自保，有人試圖留下紀錄，也有人保持沉默。",details};
+ r.realHistory=r.event.realHistory;
+ for(const p of ps){const action=r.event.actions.find(a=>a.id===p.choice?.actionId);if(action)p.stats.turns++;}
+ log(r,chosen?"多數行動："+chosen.label+"。"+chosen.desc:"本回合沒有形成多數行動，現場出現分歧。");
+ for(const d of details)log(r,d.name+"（"+d.role+"）："+d.action);
+ log(r,"平行歷史與真實歷史已揭曉。");r.phase="resolved";emitRoom(r);
+}
+function next(r){
  r.round++;
  if(r.round>r.maxRounds){finish(r);return;}
  r.phase="planning";r.event=EVENTS[r.round-1] || EVENTS[EVENTS.length-1];r.alternateHistory=null;r.realHistory=null;
@@ -140,7 +155,14 @@ io.on("connection",socket=>{
   if(!start(r))return socket.emit("errorMsg","至少需要 4 位玩家才能開始。");
   emitRoom(r);
  });
- socket.on("chooseAction",({actionId})=>{\n  const r=findRoom(socket.id),p=r?.players.get(socket.id);\n  if(!r||!p||r.phase!=="planning"||p.locked)return;\n  if(!r.event.actions.some(a=>a.id===String(actionId)))return socket.emit("errorMsg","請選擇本回合提供的行動。");\n  p.choice={actionId:String(actionId)};p.locked=true;log(r,p.name+" 已秘密提交自己的決定。");\n  if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);\n });\n socket.on("nextRound",()=>{
+ socket.on("chooseAction",({actionId})=>{
+  const r=findRoom(socket.id),p=r?.players.get(socket.id);
+  if(!r||!p||r.phase!=="planning"||p.locked)return;
+  if(!r.event.actions.some(a=>a.id===String(actionId)))return socket.emit("errorMsg","請選擇本回合提供的行動。");
+  p.choice={actionId:String(actionId)};p.locked=true;log(r,p.name+" 已秘密提交自己的決定。");
+  if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);
+ });
+ socket.on("nextRound",()=>{
   const r=findRoom(socket.id);if(!r||r.phase!=="resolved")return;
   if(r.host!==socket.id)return socket.emit("errorMsg","只有房主可以推進回合。");
   next(r);
