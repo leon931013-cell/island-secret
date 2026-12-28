@@ -26,9 +26,9 @@ function renderGame(){
  $("myRole").innerHTML=`<b>${esc(me.role.name)}</b><p>${esc(me.role.skill)}：${esc(me.role.desc)}</p>`;
  $("myMonologue").textContent=me.role.inner||"你努力在這個時代中找到自己的位置。";
  $("myMission").innerHTML=`<b>${esc(me.mission.name)}</b><p>${esc(me.mission.desc)}</p>`;
- $("actionChoices").innerHTML=(ev.actions||[]).map(x=>`<button class="action-choice" data-action="${esc(x.id)}" ${me.locked||state.phase!=="planning"?"disabled":""}><b>${esc(x.label)}</b><span>${esc(x.desc)}</span><small>選擇此行動 →</small></button>`).join("");
+ $("actionChoices").innerHTML=(state.myActions||[]).map(x=>`<button class="action-choice" data-action="${esc(x.id)}" ${me.locked||state.phase!=="planning"?"disabled":""}><b>${esc(x.label)}</b><span>${esc(x.desc)}</span><small>選擇此行動 →</small></button>`).join("");
  document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{if(confirm("確定採取這個行動？提交後本回合不能更改。"))socket.emit("chooseAction",{actionId:b.dataset.action})});
- $("selectionHint").textContent=state.phase==="planning"?(me.locked?"你已經作出決定。其他人尚未揭曉……":"選擇你要採取的行動。你可以先在密談室與其他玩家交換消息。"):"本回合行動已揭曉。";
+ $("selectionHint").textContent=state.phase==="planning"?(me.locked?"你已經作出決定。其他人尚未揭曉……":"這三個選項只屬於你的角色。其他角色擁有不同權限，先透過密談尋找能互相配合的人。"):"本回合行動已揭曉。";
  const ended=state.phase==="resolved"||state.phase==="finished";$("resultPanel").classList.toggle("hidden",!ended);
  if(ended){
   const alt=state.alternateHistory||{};
