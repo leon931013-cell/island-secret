@@ -108,12 +108,7 @@ function start(r){
 }
 function finish(r){
  r.phase="finished";
- for(const p of r.players.values()){
-  p.missionDone=!!p.mission.test(p);
-  p.score= p.res.fame + p.res.money*.45 + p.res.safety*.4 + p.res.influence*.65 + (p.missionDone?5:0);
- }
- const ranking=[...r.players.values()].sort((a,b)=>b.score-a.score);
- log(r,`遊戲結束，${ranking[0].name} 以 ${ranking[0].score.toFixed(1)} 分獲勝。`);
+ log(r,"八個歷史現場已經走完。請回顧你們留下的平行歷史，以及真實歷史中的人物與選擇。");
  emitRoom(r);
 }
 function resolve(r){\n const ps=[...r.players.values()];const counts={};\n for(const p of ps){const id=p.choice?.actionId;if(id)counts[id]=(counts[id]||0)+1;}\n const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);\n const winner=ranked.length&&(!ranked[1]||ranked[0][1]>ranked[1][1])?ranked[0][0]:null;\n const chosen=r.event.actions.find(a=>a.id===winner);\n const details=ps.map(p=>({name:p.name,role:p.role.name,action:r.event.actions.find(a=>a.id===p.choice?.actionId)?.label||"未能作出選擇"}));\n r.alternateHistory=chosen?{title:chosen.label,description:chosen.desc,details}:{title:"沒有形成共同決定",description:"玩家採取不同做法，現場沒有形成多數方案。有人選擇自保，有人試圖留下紀錄，也有人保持沉默。",details};\n r.realHistory=r.event.realHistory;\n for(const p of ps){const action=r.event.actions.find(a=>a.id===p.choice?.actionId);if(action)p.stats.turns++;}\n log(r,chosen?"多數行動："+chosen.label+"。"+chosen.desc:"本回合沒有形成多數行動，現場出現分歧。");\n for(const d of details)log(r,d.name+"（"+d.role+"）："+d.action);\n log(r,"平行歷史與真實歷史已揭曉。");r.phase="resolved";emitRoom(r);\n}\nfunction next(r){
