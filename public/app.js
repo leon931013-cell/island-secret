@@ -20,7 +20,7 @@ function renderGame(){
  const me=state.you,ev=state.event;
  $("roundTitle").textContent=state.phase==="finished"?"故事結束":`第 ${state.round} 個歷史現場`;$("roundNum").textContent=`${Math.min(state.round,state.maxRounds)} / ${state.maxRounds}`;
  $("periodText").textContent=ev.era;$("eventName").textContent=ev.name;$("eventDesc").textContent=ev.desc;
- $("eventHistory").innerHTML=`<div class="history-date">${esc(ev.date||ev.era||"歷史事件")}</div><p>${esc(ev.background||ev.desc)}</p><div class="history-question">現場難題｜${esc(ev.question||"你會怎麼做？")}</div>`;
+ $("eventHistory").innerHTML=`<div class="history-date">${esc(ev.date||ev.era||"歷史事件")} · ${esc(state.stageName||"")}</div><p>${esc(ev.background||ev.desc)}</p><div class="history-question">現場難題｜${esc(ev.question||"你會怎麼做？")}</div>`;
  $("eventStance").previousElementSibling?.classList.add("hidden");$("eventStance").classList.add("hidden");$("eventGoal").classList.add("hidden");
  $("players").innerHTML=state.players.filter(p=>p.id!==socket.id).map(p=>playerHTML(p,false)).join("");
  $("myRole").innerHTML=`<b>${esc(me.role.name)}</b><p>${esc(me.role.skill)}：${esc(me.role.desc)}</p>`;
@@ -35,6 +35,10 @@ function renderGame(){
   $("historyCompare").innerHTML=`<section class="parallel-side changed"><div class="eyebrow">PARALLEL TIMELINE</div><h4>你們改寫的歷史</h4><b>${esc(alt.title||"未形成共同決定")}</b><p>${esc(alt.description||"本回合沒有留下共同決定。")}</p><div class="choice-reveal">${(alt.details||[]).map(d=>`<div><b>${esc(d.name)}｜${esc(d.role)}</b><span>${esc(d.action)}</span></div>`).join("")}</div></section><section class="parallel-side real"><div class="eyebrow">DOCUMENTED HISTORY</div><h4>真實的歷史</h4><p>${esc(state.realHistory||ev.realHistory||ev.background||"請參考史料補充。")}</p></section>`;
   $("resultLog").innerHTML=state.log.slice(-8).map(x=>`<div class="log">${esc(x.msg)}</div>`).join("");$("nextBtn").classList.toggle("hidden",state.phase==="finished"||state.host!==socket.id);
   if(state.phase==="finished")$("resultLog").innerHTML+="<h3>八個歷史現場，八次抉擇。</h3><p class=\"muted tiny\">這場遊戲沒有替歷史人物打分數。請一起回顧：哪些選擇保住了人？哪些選擇讓證據留下？又有哪些沉默，是出於恐懼與生存？</p>";
+  if(state.phase==="finished"){
+   $("campaignTimeline").innerHTML='<h3>本局歷史時間軸｜你們抽到的 8 個現場</h3>'+ (state.timeline||[]).map(t=>`<section class="timeline-entry"><div class="timeline-date">${esc(t.date)} · 第 ${t.round} 回合</div><h4>${esc(t.name)}</h4><div class="timeline-columns"><div><b>你們改寫的歷史</b><p>${esc(t.alternateHistory?.description||"")}</p><small>${(t.details||[]).map(d=>esc(d.role)+"："+esc(d.action)).join("／")}</small></div><div><b>真實的歷史</b><p>${esc(t.realHistory||"")}</p></div></div></section>`).join("");
+  }else{$("campaignTimeline").innerHTML="";}
+
  }
  const previous=$("chatTarget").value;$("chatTarget").innerHTML='<option value="">公開聊天室</option>'+state.players.filter(p=>p.id!==socket.id).map(p=>`<option value="${p.id}">${esc(p.name)}（私訊）</option>`).join("");$("chatTarget").value=previous;renderChat();
 }
