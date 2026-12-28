@@ -40,6 +40,20 @@ const CARDS = [
  {id:"petition",name:"民間請願",type:"社會",cost:2,desc:"獲得 2 點聲望；社會穩定降低 1 點。",effect:"petition"},
  {id:"rumorcheck",name:"查證消息",type:"情報",cost:1,desc:"獲得 1 點聲望與 1 點影響力。",effect:"check"}
 ];
+const CARD_STORIES = {
+ whisper:{era:"戰後社會",context:"戰後物資短缺與行政更替，街坊巷弄常是民眾交換消息、打聽物價與公共事務的地方。",dilemma:"消息應該先私下查證，還是立即公開提醒大家？",choices:[{id:"verify",label:"先查證再傳播",desc:"降低謠言風險",effect:{safety:1}},{id:"share",label:"立刻分享消息",desc:"讓更多人及早知道",effect:{fame:1,influence:1}}]},
+ invest:{era:"經濟轉型",context:"土地改革與出口工業化讓資金逐漸流向農業、工廠與新興產業，不同投資方向也改變受益者。",dilemma:"有限資金應先投入哪一種發展？",choices:[{id:"local",label:"支持地方小生意",desc:"讓地方社區先恢復生計",effect:{safety:1,money:-1}},{id:"factory",label:"投入工業與出口",desc:"追求更快的資本成長",effect:{money:1,influence:1}}]},
+ headline:{era:"新聞與公共輿論",context:"戒嚴時期報刊出版受到制度與審查限制，新聞工作者必須衡量消息可信度、公共利益與自身風險。",dilemma:"面對敏感消息，編輯台該如何處理？",choices:[{id:"publish",label:"刊出公共利益內容",desc:"讓社會看見重要議題",effect:{fame:1,safety:-1}},{id:"hold",label:"暫緩刊登、繼續查證",desc:"降低錯誤資訊與個人風險",effect:{safety:1,influence:1}}]},
+ organize:{era:"社會組織",context:"農村、工廠、校園與地方社群形成不同的互助網絡。集體行動可能爭取權益，也可能受到限制。",dilemma:"組織者應先建立互助網絡，還是公開提出訴求？",choices:[{id:"mutual",label:"先建立互助與照顧",desc:"從生活支持累積信任",effect:{safety:1,fame:1}},{id:"demand",label:"公開提出共同訴求",desc:"提高議題能見度",effect:{fame:2,safety:-1}}]},
+ influence:{era:"權力與人脈",context:"威權體制下，行政資源、地方派系、企業與政府之間存在複雜互動。人脈可以協調資源，也可能造成不公平。",dilemma:"取得影響力後，應用來協助地方，還是鞏固自己的位置？",choices:[{id:"public",label:"協調公共資源",desc:"讓資源回應地方需求",effect:{fame:1,safety:1}},{id:"private",label:"鞏固私人關係網",desc:"強化個人政治籌碼",effect:{influence:2}}]},
+ cover:{era:"戒嚴與政治風險",context:"戒嚴時期政治案件、監控與言論限制，使許多人必須評估公開表態的風險，家人與朋友也可能受到牽連。",dilemma:"面對可能的政治風險，應優先保護誰？",choices:[{id:"family",label:"先保護家人與身邊的人",desc:"降低親友承受的風險",effect:{safety:2}},{id:"witness",label:"保留證言與相關紀錄",desc:"避免重要經驗消失",effect:{fame:1,influence:1}}]},
+ rumor:{era:"消息管制與傳聞",context:"當公開資訊受到限制，未經證實的傳聞可能快速流傳。傳聞有時反映民眾不安，也可能造成誤解與傷害。",dilemma:"聽到未經證實的消息，你會如何處理？",choices:[{id:"check",label:"尋找多方來源查證",desc:"避免錯誤資訊擴散",effect:{safety:1,influence:1}},{id:"spread",label:"利用傳聞爭取注意",desc:"迅速引起群眾關注",effect:{fame:2,safety:-1}}]},
+ public:{era:"公共倡議與社會運動",context:"從地方請願、勞工訴求到民主運動，公共倡議讓不同群體試圖將問題帶入公共討論，也可能遭遇壓力。",dilemma:"倡議應採取哪種方式？",choices:[{id:"petition",label:"透過請願與制度管道",desc:"爭取正式回應",effect:{influence:1,safety:1}},{id:"rally",label:"公開集會與表達",desc:"擴大社會關注",effect:{fame:2,safety:-1}}]},
+ favor:{era:"地方人情網絡",context:"地方商業、農村信用與人際互助網絡在社會變遷中扮演重要角色。人情往來能提供支援，也可能形成依賴。",dilemma:"人情資源應優先用來幫助誰？",choices:[{id:"neighbor",label:"支援有困難的鄰里",desc:"強化社區互助",effect:{safety:1,fame:1}},{id:"business",label:"投資長期商業關係",desc:"累積未來合作資本",effect:{money:1,influence:1}}]},
+ resilience:{era:"家庭與社區生活",context:"工業化與人口移動改變家庭生活。親友、鄰里與同鄉網絡常成為面對工作、搬遷與生活風險的重要支持。",dilemma:"社區資源有限，應先照顧弱勢還是維持整體運作？",choices:[{id:"care",label:"優先照顧脆弱家庭",desc:"減少個別家庭承受的風險",effect:{safety:2}},{id:"network",label:"維持整體互助網絡",desc:"讓更多人能互相支援",effect:{safety:1,influence:1}}]},
+ petition:{era:"請願與政治參與",context:"民眾透過陳情、請願、地方協商與社會運動表達訴求。政治參與的空間會隨制度環境而改變。",dilemma:"當制度回應有限，下一步應怎麼做？",choices:[{id:"negotiate",label:"持續協商與提出證據",desc:"爭取制度內的改變",effect:{influence:1,safety:1}},{id:"mobilize",label:"擴大社會連結與倡議",desc:"讓更多人理解訴求",effect:{fame:2,safety:-1}}]},
+ rumorcheck:{era:"史料、查證與記憶",context:"面對政治傳聞與歷史記憶，報導、檔案、口述證言與不同立場的資料都需要交叉比對。查證也是公共責任。",dilemma:"遇到互相矛盾的說法，應如何判斷？",choices:[{id:"archive",label:"比對檔案與多方證言",desc:"建立可檢驗的證據",effect:{influence:1,safety:1}},{id:"voice",label:"先讓被忽略者發聲",desc:"補足長期缺席的經驗",effect:{fame:2}}]}
+};
 const EVENTS = [
  {id:"1945",date:"1945 年｜戰後接收",era:"戰後接收",name:"政權交接：新的開始？",desc:"日本戰敗後，臺灣由中華民國政府接收。初期民眾對戰後新局抱有期待，但接收行政、物資短缺、通貨膨脹與文化差異，也逐漸累積社會不滿。",background:"1945 年 8 月日本宣布投降；10 月 25 日，國民政府代表在臺北接受日軍投降。臺灣從日本殖民統治轉入中華民國統治。接收初期面臨行政人員更替、物資與經濟問題，部分民眾對新政權的期待與實際經驗出現落差。",question:"面對戰後治理與民間不滿，當時的公共政策應優先採取哪個方向？",options:[{id:"dialogue",label:"公開溝通與地方參與",desc:"增加地方人士參與、公開說明政策，降低治理落差。",personal:{fame:1,safety:1},result:"溝通與參與有助於建立信任，但需要時間與行政協調。",stability:2},{id:"control",label:"集中行政權力、快速整頓",desc:"以集中決策加速接收與秩序重建。",personal:{influence:2,money:1},result:"集中決策可能提高短期行政效率，也可能擴大民間與政府的距離。",stability:-2}],kind:"history"},
  {id:"1947",date:"1947 年｜二二八事件",era:"社會衝突",name:"二二八事件：衝突如何擴大？",desc:"查緝私菸引發衝突，後續抗議迅速擴大。政府軍事鎮壓造成嚴重傷亡，事件成為臺灣社會長期的創傷。",background:"1947 年 2 月 27 日，臺北查緝私菸時發生衝突，隔日引發群眾抗議，隨後擴大至全臺。各地出現要求改革與處理官民衝突的訴求；政府增派軍隊來臺並展開鎮壓，造成大量死傷與逮捕。事件的受難者、家屬與社會記憶長期受到壓抑。",question:"當社會衝突快速升高，政府應如何回應民間訴求？",options:[{id:"investigate",label:"調查責任、協商改革",desc:"先停止暴力、調查衝突原因，與地方代表協商。",personal:{fame:2,safety:1},result:"協商與調查提供了修補信任的可能，但需要政治意願與制度保障。",stability:2},{id:"suppress",label:"以武力迅速恢復秩序",desc:"將治安與控制局勢放在最優先位置。",personal:{influence:2,safety:-1},result:"強制手段可能壓制公開抗議，卻會加深恐懼、傷害與社會裂痕。",stability:-4}],kind:"history"},
@@ -59,7 +73,7 @@ function makePlayer(socketId,name){
  return {id:socketId,name,role:null,mission:null,hand:[],res:{money:5,safety:5,fame:0,influence:1},locked:false,choice:null,online:true,stats:{info:0,trades:0,turns:0,roleUsed:false},score:0,missionDone:false};
 }
 function log(r,msg){r.log.push({id:uid(),msg,at:Date.now()});if(r.log.length>60)r.log.shift();}
-function draw(p,n=1){for(let i=0;i<n;i++)p.hand.push({...rand(CARDS),uid:uid()});}
+function draw(p,n=1){for(let i=0;i<n;i++){const card=rand(CARDS);p.hand.push({...card,uid:uid(),history:CARD_STORIES[card.id]});}}
 function publicPlayer(p){return {id:p.id,name:p.name,role:p.role, res:p.res,locked:p.locked,online:p.online,stats:p.stats,score:p.score,missionDone:p.missionDone};}
 function roomSnapshot(r,p){return {code:r.code,host:r.host,started:r.started,phase:r.phase,round:r.round,maxRounds:r.maxRounds,event:r.event,stability:r.stability,players:[...r.players.values()].map(publicPlayer),log:r.log.slice(-16),you:p?{id:p.id,role:p.role,mission:p.mission,hand:p.hand,res:p.res,locked:p.locked,stats:p.stats,score:p.score,missionDone:p.missionDone}:null};}
 function emitRoom(r){for(const p of r.players.values())io.to(p.id).emit("state",roomSnapshot(r,p));}
@@ -97,6 +111,7 @@ function resolve(r){
   if(c.fund){const n=Math.min(c.fund,p.res.money);p.res.money-=n;fund+=n+(p.role.id==="worker"?1:0);}
   if(!c.card)continue;
   const card=c.card;p.stats.turns++;
+  const story=CARD_STORIES[card.id];const picked=story?.choices.find(x=>x.id===c.cardChoice);if(picked){for(const [k,v] of Object.entries(picked.effect))p.res[k]=clamp(p.res[k]+v);log(r,`${p.name} 在「${card.name}」選擇「${picked.label}」：${picked.desc}。`);}
   const kind=r.event.kind;
   switch(card.effect){
    case "whisper":p.res.influence++;p.stats.info++;usedInfo++;break;
@@ -160,14 +175,14 @@ io.on("connection",socket=>{
   if(!start(r))return socket.emit("errorMsg","至少需要 4 位玩家才能開始。");
   emitRoom(r);
  });
- socket.on("playCard",({cardUid,fund=0,bluff=false,stance=""})=>{
+ socket.on("playCard",({cardUid,fund=0,bluff=false,stance="",cardChoice=""})=>{
   const r=findRoom(socket.id),p=r?.players.get(socket.id);
   if(!r||!p||r.phase!=="planning"||p.locked)return;
   const card=p.hand.find(c=>c.uid===cardUid);
   if(!card)return socket.emit("errorMsg","找不到這張牌。");
   if(p.res.money<card.cost)return socket.emit("errorMsg","資金不足。");
   p.res.money-=card.cost;p.hand=p.hand.filter(c=>c.uid!==cardUid);
-  p.choice={card,fund:Math.max(0,Math.min(3,Number(fund)||0)),bluff:!!bluff,stance:String(stance||"")};p.locked=true;
+  p.choice={card,fund:Math.max(0,Math.min(3,Number(fund)||0)),bluff:!!bluff,stance:String(stance||""),cardChoice:String(cardChoice||"")};p.locked=true;
   log(r,`${p.name} 已秘密提交行動。`);
   if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);
  });
