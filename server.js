@@ -158,14 +158,26 @@ function makePlayer(socketId,name){
 function log(r,msg){r.log.push({id:uid(),msg,at:Date.now()});if(r.log.length>60)r.log.shift();}
 function draw(p,n=1){for(let i=0;i<n;i++){const card=rand(CARDS);p.hand.push({...card,uid:uid(),history:CARD_STORIES[card.id]});}}
 function publicPlayer(p){return {id:p.id,name:p.name,role:p.role?{id:p.role.id,name:p.role.name,skill:p.role.skill,desc:p.role.desc}:null,res:p.res,locked:p.locked,online:p.online,stats:p.stats,score:p.score,missionDone:p.missionDone};}
-function roomSnapshot(r,p){return {code:r.code,host:r.host,started:r.started,phase:r.phase,round:r.round,maxRounds:r.maxRounds,event:r.event,alternateHistory:r.alternateHistory||null,realHistory:r.realHistory||null,stability:r.stability,players:[...r.players.values()].map(publicPlayer),log:r.log.slice(-16),you:p?{id:p.id,role:p.role,mission:p.mission,hand:p.hand,res:p.res,locked:p.locked,stats:p.stats,score:p.score,missionDone:p.missionDone}:null,myActions:p&&r.started?roleActionsFor(p,r.event):[]};}
+function roomSnapshot(r,p){return {code:r.code,host:r.host,started:r.started,phase:r.phase,round:r.round,maxRounds:r.maxRounds,event:r.event,alternateHistory:r.alternateHistory||null,realHistory:r.realHistory||null,timeline:r.timeline||[],eventQueue:r.eventQueue||[],stageIndex:r.stageIndex||0,stageName:EVENT_STAGES[r.stageIndex||0]?.name||"",stability:r.stability,players:[...r.players.values()].map(publicPlayer),log:r.log.slice(-16),you:p?{id:p.id,role:p.role,mission:p.mission,hand:p.hand,res:p.res,locked:p.locked,stats:p.stats,score:p.score,missionDone:p.missionDone}:null,myActions:p&&r.started?roleActionsFor(p,r.event):[]};}
 function emitRoom(r){for(const p of r.players.values())io.to(p.id).emit("state",roomSnapshot(r,p));}
+function weightedStageEvents(stage,memory){
+ const pool=[...stage.events];
+ const picked=[];
+ while(pool.length&&picked.length<2){
+  const weights=pool.map(e=>1+(e.tags||[]).reduce((n,t)=>n+(memory[t]||0),0));
+  const total=weights.reduce((a,b)=>a+b,0);
+  let roll=Math.random()*total,index=0;
+  for(;index<weights.length-1;index++){roll-=weights[index];if(roll<0)break;}
+  picked.push(pool.splice(index,1)[0]);
+ }
+ return picked.sort(()=>Math.random()-.5);
+}
 function start(r){
  if(r.players.size<4)return false;
  const roles=[...ROLES].sort(()=>Math.random()-.5),missions=[...MISSIONS].sort(()=>Math.random()-.5);
  [...r.players.values()].forEach((p,i)=>{p.role=roles[i];p.mission=missions[i];p.hand=[];p.res={money:5,safety:5,fame:0,influence:1};p.stats={info:0,trades:0,turns:0,roleUsed:false};p.locked=false;p.choice=null;p.score=0;p.actions=roleActionsFor(p,EVENTS[0]);});
- r.started=true;r.phase="planning";r.round=1;r.maxRounds=8;r.stability=70;r.event=EVENTS[0];r.alternateHistory=null;r.realHistory=null;r.log=[];
- log(r,"遊戲開始：玩家各自收到角色與秘密任務。");log(r,`公共事件：${r.event.name}`);
+ r.started=true;r.phase="planning";r.round=1;r.maxRounds=8;r.stability=70;r.stageIndex=0;r.eventQueue=weightedStageEvents(EVENT_STAGES[0],{});r.event=r.eventQueue.shift();r.alternateHistory=null;r.realHistory=null;r.timeline=[];r.memory={物資:0,語言:0,記憶:0,信任:0,遷徙:0,恐懼:0,文化:0,出版:0,勞動:0,互助:0,外交:0,選舉:0,民主:0};
+ log(r,"遊戲開始：四個時代各自抽取兩個歷史現場，本局事件順序已隨機生成。");log(r,"第一個歷史現場："+r.event.name);
  return true;
 }
 function finish(r){
@@ -177,30 +189,45 @@ function resolve(r){
  const ps=[...r.players.values()];
  const details=ps.map(p=>{
   const action=p.actions?.find(a=>a.id===p.choice?.actionId);
-  return {name:p.name,role:p.role.name,action:action?.label||"沒有完成行動",desc:action?.desc||""};
+  return {name:p.name,role:p.role.name,action:action?.label||"沒有完成行動",actionId:p.choice?.actionId||"",desc:action?.desc||""};
  });
  const active=details.filter(d=>d.action!=="沒有完成行動");
  const summary=active.length?active.map(d=>d.role+"選擇「"+d.action+"」").join("；"):"本回合沒有人採取行動";
+ const actionIds=active.map(d=>d.actionId).join(" ");
+ const memoryTags=[];
+ if(/hide|burn|destroy|archive|record|document|keep/.test(actionIds))memoryTags.push("記憶");
+ if(/warn|release|shelter|assist|deliver|share/.test(actionIds))memoryTags.push("互助","信任");
+ if(/publish|print|headline|editor|distribute|petition/.test(actionIds))memoryTags.push("出版","民主");
+ if(/organize|worker|negotiate|stop|record/.test(actionIds))memoryTags.push("勞動","互助");
+ if(/obey|seal|report|official|police|suppress/.test(actionIds))memoryTags.push("恐懼");
+ if(/merchant|supply|lobby|shelter/.test(actionIds))memoryTags.push("信任","互助");
+ for(const tag of memoryTags)r.memory[tag]=(r.memory[tag]||0)+1;
  const cooperation=active.length>=Math.ceil(ps.length*0.6);
- r.alternateHistory={
-  title:cooperation?"不同身分的行動交織成新的局面":"各自的選擇留下了分歧",
-  description:cooperation
-   ?"這個現場不是由單一英雄改變，而是不同位置的人各自運用手中的權力與資源。"+summary+"。這些行動共同改變了事件的走向；有人提供消息，有人放行，有人留下紀錄，也有人選擇自保。"
-   :"玩家沒有形成足夠的協同行動。"+summary+"。有人願意承擔風險，也有人選擇保護自己與家人，現場因此留下未解的裂縫。",
-  details
- };
+ const eventOutcome=cooperation
+  ?"不同身分的玩家共同採取行動："+summary+"。這些選擇形成跨角色的支援網絡，讓消息、證據與保護行動得以流動。"
+  :"玩家的行動未能形成廣泛協作："+summary+"。有人選擇承擔風險，也有人保護自己與家人，現場因此留下分歧。";
+ r.alternateHistory={title:cooperation?"跨越身分的合作改變了現場":"分歧與沉默留下不同的結果",description:eventOutcome,details};
  r.realHistory=r.event.realHistory;
+ const entry={round:r.round,stage:r.event.era,eventId:r.event.id,date:r.event.date,name:r.event.name,alternateHistory:r.alternateHistory,realHistory:r.realHistory,details};
+ r.timeline.push(entry);
  for(const p of ps){if(p.choice?.actionId)p.stats.turns++;}
- log(r,"各角色的專屬行動已揭曉。");
+ log(r,"歷史現場結算："+r.event.name);
  for(const d of details)log(r,d.name+"（"+d.role+"）："+d.action);
- log(r,"平行歷史與真實歷史已揭曉。");r.phase="resolved";emitRoom(r);
+ log(r,"社會記憶累積："+[...new Set(memoryTags)].join("、"));
+ r.phase="resolved";emitRoom(r);
 }
 function next(r){
  r.round++;
  if(r.round>r.maxRounds){finish(r);return;}
- r.phase="planning";r.event=EVENTS[r.round-1] || EVENTS[EVENTS.length-1];r.alternateHistory=null;r.realHistory=null;
+ if(!r.eventQueue||r.eventQueue.length===0){
+  r.stageIndex++;
+  if(r.stageIndex>=EVENT_STAGES.length){finish(r);return;}
+  r.eventQueue=weightedStageEvents(EVENT_STAGES[r.stageIndex],r.memory);
+  log(r,"進入新時代："+EVENT_STAGES[r.stageIndex].name+"。前幾回合留下的社會記憶，已影響本階段事件抽取權重。");
+ }
+ r.phase="planning";r.event=r.eventQueue.shift();r.alternateHistory=null;r.realHistory=null;
  for(const p of r.players.values()){p.locked=false;p.choice=null;p.stats.roleUsed=false;p.actions=roleActionsFor(p,r.event);}
- log(r,`第 ${r.round} 回合開始：${r.event.name}（${r.event.era}）。`);
+ log(r,"第 "+r.round+" 回合："+r.event.name);
  emitRoom(r);
 }
 function findRoom(id){return [...rooms.values()].find(r=>r.players.has(id));}
