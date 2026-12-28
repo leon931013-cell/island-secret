@@ -11,12 +11,12 @@ const PORT = process.env.PORT || 3000;
 const rooms = new Map();
 
 const ROLES = [
- {id:"official",name:"政府官員",skill:"制度操作",desc:"每回合第一次打出權力牌，額外獲得 1 點影響力。"},
- {id:"entrepreneur",name:"企業家",skill:"資本周轉",desc:"每回合第一次打出經濟牌，額外獲得 1 點資金。"},
- {id:"editor",name:"報社編輯",skill:"消息靈通",desc:"每回合可查看一位玩家的資源；使用情報牌時額外獲得 1 點情報。"},
- {id:"student",name:"學生知識分子",skill:"串聯組織",desc:"每回合第一次打出社會牌，額外獲得 1 點聲望。"},
- {id:"worker",name:"勞工代表",skill:"集體行動",desc:"公共事件投入資金時額外計入 1 點貢獻。"},
- {id:"merchant",name:"地方商人",skill:"人脈交易",desc:"每回合第一次交易不需支付手續費，交易成功另得 1 點影響力。"}
+ {id:"official",name:"基層公務員",skill:"夾在命令與民意之間",desc:"你負責把政策落實到街坊，常要替上級收拾現場。",inner:"上級要我照章辦事，街坊卻每天來問我為什麼配給又少了。家裡也靠這份薪水過活。我害怕失去工作，更害怕有一天孩子問我：當時你明明看見了，為什麼什麼都沒做？"},
+ {id:"entrepreneur",name:"地方工廠經營者",skill:"在變局中求生",desc:"你靠工廠養活員工，也必須面對政策、訂單與勞動條件。",inner:"工廠訂單不能停，員工的家庭也等著薪水。我知道工時太長、工安設備不夠，但若拒絕眼前的訂單，整間工廠可能撐不下去。我到底是在保住大家的工作，還是在拿大家的生活冒險？"},
+ {id:"editor",name:"報社編輯",skill:"在字句間留下真相",desc:"你必須在新聞查證、讀者知情與出版風險之間做決定。",inner:"桌上那份稿子寫著有人被帶走，消息來源卻不願具名。老闆提醒我，報社還有一大家子員工要養。我想讓讀者知道真相，但我也怕下一個被叫去問話的人就是我。"},
+ {id:"student",name:"大學生",skill:"在理想與家人間拉扯",desc:"你開始關心公共議題，也逐漸感受到校園與家庭的壓力。",inner:"同學把傳單塞到我手裡，我想知道這個社會為什麼不能公開討論。但父親說家裡好不容易供我讀書，千萬不要惹事。我不想辜負他，也不想假裝什麼都沒看見。"},
+ {id:"worker",name:"加工出口區女工",skill:"維持彼此照應",desc:"你在工廠工作，熟悉產線速度，也看見同事承受的壓力。",inner:"每天站在產線旁，手不能停，眼睛也不能離開機器。家裡等著我寄錢回去，隔壁的同事卻因為受傷不敢請假。我想替大家說話，但我不能失去這份工作。"},
+ {id:"merchant",name:"地方仕紳／商人",skill:"維繫地方關係",desc:"你熟悉地方人情與行政窗口，常被鄰里請託協調事情。",inner:"鄰居來求我幫忙，公所的人也等著我表態。大家都說我有門路，可我知道每一次開口都有人情債。我想幫助鄰里，又怕得罪真正掌握資源的人。"}
 ];
 const MISSIONS = [
  {id:"wealth",name:"幕後富商",desc:"結束時持有至少 9 點資金。",test:p=>p.res.money>=9},
@@ -64,7 +64,28 @@ const EVENTS = [
  {id:"1979",date:"1979 年｜美麗島事件",era:"民主運動",name:"美麗島事件：誰能參與公共政治？",desc:"高雄舉辦世界人權日活動，警方與群眾發生衝突。後續逮捕與軍法審判，引發國內外對人權與民主的關注。",background:"1979 年 12 月 10 日，黨外人士在高雄舉辦世界人權日紀念活動，現場發生警民衝突。事件後多名民主運動人士遭逮捕並接受軍法審判，辯護律師與家屬也受到社會關注。美麗島事件成為臺灣民主運動的重要轉折之一。",question:"當人民要求集會、言論與政治參與時，社會應如何回應？",options:[{id:"open",label:"保障集會與公開對話",desc:"讓不同政治立場有和平表達與辯論的空間。",personal:{fame:2,safety:1},result:"開放對話能拓展公共參與，但也需要制度承接衝突與不同意見。",stability:2},{id:"restrict",label:"限制集會以維持秩序",desc:"以治安與政治穩定為由限制集會活動。",personal:{influence:2,safety:-1},result:"限制可能減少街頭衝突，卻會使政治權利與社會信任受到更大質疑。",stability:-3}],kind:"history"},
  {id:"1987",date:"1987 年｜解除戒嚴",era:"民主轉型",name:"解嚴前夕：如何走向改變？",desc:"1987 年 7 月 15 日，臺灣解除戒嚴。長期政治管制開始鬆動，社會運動、政黨競爭與民主改革進入新階段。",background:"1987 年 7 月 15 日，臺灣正式解除戒嚴，但解嚴並不代表民主化立即完成。報禁、黨禁等限制逐步鬆動，社會運動與政治改革持續推進，後續仍經歷國會改革、總統直選等重要變化。",question:"政治轉型開始時，應如何處理過去的傷痕並建立新制度？",options:[{id:"transitional",label:"推動制度改革與歷史調查",desc:"建立民主制度，面對過去的人權侵害與歷史記憶。",personal:{fame:2,safety:1},result:"改革與調查有助於建立制度信任，但真相、責任與社會和解需要長期努力。",stability:2},{id:"stability",label:"優先維持秩序、漸進調整",desc:"以穩定為優先，逐步處理制度與歷史爭議。",personal:{money:1,influence:2},result:"漸進調整可能降低短期震盪，但若缺乏明確改革，也可能延後權利保障與歷史釐清。",stability:-1}],kind:"history"}
 ];
-const rand = a => a[Math.floor(Math.random()*a.length)];
+const ACTIONS = {
+"1945":[["shelter","暫時收留被遣散的基層職員","讓他先在倉庫後間躲一晚，明早再想辦法。"],["report","向新任行政機關通報","把名冊與物資短缺情況如實交上去。"],["share","把配給消息告訴街坊","先讓鄰里知道哪裡還領得到米與煤。"],["hide","藏起舊政府留下的文件","避免名冊被任意處置，但也可能被懷疑隱匿資料。"]],
+"1947":[["hide","藏匿受傷者與目擊者名單","把姓名抄在紙背，暫時藏到可信任的人家。"],["burn","燒毀可能牽連家人的文件","自保可能保住家人，卻也可能讓證據永遠消失。"],["report","暗中向地方代表通報","把衝突經過與失蹤消息交給能夠傳話的人。"],["release","放走被扣留的鄰居","冒著被追究的風險，讓無辜者先回家。"]],
+"1949":[["keep","保留被要求銷毀的名冊副本","把資料藏在不易被發現的地方，等待日後查證。"],["destroy","依命令銷毀敏感文件","避免自己與同事遭到牽連，但資料可能就此消失。"],["warn","私下通知可能遭搜查的人","讓對方有時間安排家人與重要物品。"],["obey","照命令完成通報程序","先保住職位與家計，避免被視為不服從。"]],
+"1953":[["testify","替佃農作證租佃情況","把實際耕作與租額說清楚，支持改革落實。"],["mediate","協助地主與佃農協商","尋找能讓雙方接受的補償與交地方式。"],["record","保存土地契約與收據","留下可供日後核對的資料。"],["organize","陪同農民向地方陳情","把分散的個別困難整理成共同訴求。"]],
+"1966":[["organize","協助工友記錄工時與傷病","把每天的工作情況寫下來，讓問題有憑有據。"],["leak","把工安問題交給可信任的記者","讓廠外的人知道產線裡發生什麼事。"],["negotiate","先與工頭協商改善設備","爭取安全措施，同時避免產線立即停擺。"],["stay","暫時不表態，保住工作","家中需要薪水，你決定先觀察局勢。"]],
+"1971":[["publish","交出外交局勢的查證資料","讓讀者理解國際局勢變化，不以傳聞代替事實。"],["question","要求公開說明公共建設預算","追問資源如何分配、誰受益、誰承擔成本。"],["assist","協助地方家庭取得工程工作","讓大型建設的機會也能回到地方生活。"],["document","保存政策會議與地方陳情紀錄","留下政策決定與民間反應的資料。"]],
+"1979":[["shelter","讓受傷者先到安全處休息","先處理傷勢，並聯絡可信任的家人。"],["deliver","把現場照片與證言交給記者","讓外界看見現場，但必須考慮證人安全。"],["witness","留下自己的目擊紀錄","記下時間、地點與所見，避免記憶被扭曲。"],["withdraw","帶家人離開現場","先確保家人安全，暫時不再介入。"]],
+"1987":[["archive","整理並保存受難者口述資料","在當事人同意下保存證言，避免歷史記憶消失。"],["publish","公開要求調查過去的人權侵害","讓真相進入公共討論，承擔可能的反彈。"],["reconcile","安排不同立場者面對面對話","先聽見彼此經驗，再討論責任與修復。"],["reform","參與建立新的制度規則","把權利保障與監督機制寫進未來制度。"]]
+};
+const REAL_HISTORY={
+"1945":"1945 年 10 月 25 日，國民政府代表在臺北接受日軍投降，臺灣進入戰後接收時期。接收行政、物資短缺、通貨膨脹與政治文化差異，成為戰後初期的重要社會課題。",
+"1947":"1947 年 2 月 27 日查緝私菸衝突後，抗議擴大為二二八事件。政府增派軍隊來臺並展開鎮壓，造成傷亡、逮捕與長期創傷。",
+"1949":"1949 年 5 月 19 日臺灣省政府宣布戒嚴，5 月 20 日起實施。戒嚴體制持續至 1987 年 7 月 15 日解除，期間集會、結社、出版與政治活動受到限制。",
+"1953":"1953 年政府實施耕者有其田，連同此前的三七五減租與公地放領，改變戰後臺灣農村土地關係。",
+"1966":"1966 年高雄加工出口區設立，是臺灣出口導向工業化的重要節點；工業就業增加，也帶來勞動條件與城鄉移動等變化。",
+"1971":"1971 年中華民國退出聯合國，臺灣國際處境出現重大變化。政府同時推動十大建設等公共工程，強化經濟與基礎建設。",
+"1979":"1979 年 12 月 10 日高雄世界人權日活動發生警民衝突，後續逮捕與軍法審判成為美麗島事件，推動臺灣社會持續關注人權與民主。",
+"1987":"1987 年 7 月 15 日臺灣解除戒嚴。解嚴是民主轉型的重要節點，但政治自由化與制度改革仍在其後持續推進。"
+};
+for(const e of EVENTS){e.actions=(ACTIONS[e.id]||[]).map(x=>({id:x[0],label:x[1],desc:x[2]}));e.realHistory=REAL_HISTORY[e.id]||e.background;}
+\nconst rand = a => a[Math.floor(Math.random()*a.length)];
 const clamp = n => Math.max(0,Math.min(20,n));
 const roomCode = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const uid = () => crypto.randomUUID();
@@ -74,14 +95,14 @@ function makePlayer(socketId,name){
 }
 function log(r,msg){r.log.push({id:uid(),msg,at:Date.now()});if(r.log.length>60)r.log.shift();}
 function draw(p,n=1){for(let i=0;i<n;i++){const card=rand(CARDS);p.hand.push({...card,uid:uid(),history:CARD_STORIES[card.id]});}}
-function publicPlayer(p){return {id:p.id,name:p.name,role:p.role, res:p.res,locked:p.locked,online:p.online,stats:p.stats,score:p.score,missionDone:p.missionDone};}
-function roomSnapshot(r,p){return {code:r.code,host:r.host,started:r.started,phase:r.phase,round:r.round,maxRounds:r.maxRounds,event:r.event,stability:r.stability,players:[...r.players.values()].map(publicPlayer),log:r.log.slice(-16),you:p?{id:p.id,role:p.role,mission:p.mission,hand:p.hand,res:p.res,locked:p.locked,stats:p.stats,score:p.score,missionDone:p.missionDone}:null};}
+function publicPlayer(p){return {id:p.id,name:p.name,role:p.role?{id:p.role.id,name:p.role.name,skill:p.role.skill,desc:p.role.desc}:null,res:p.res,locked:p.locked,online:p.online,stats:p.stats,score:p.score,missionDone:p.missionDone};}
+function roomSnapshot(r,p){return {code:r.code,host:r.host,started:r.started,phase:r.phase,round:r.round,maxRounds:r.maxRounds,event:r.event,alternateHistory:r.alternateHistory||null,realHistory:r.realHistory||null,stability:r.stability,players:[...r.players.values()].map(publicPlayer),log:r.log.slice(-16),you:p?{id:p.id,role:p.role,mission:p.mission,hand:p.hand,res:p.res,locked:p.locked,stats:p.stats,score:p.score,missionDone:p.missionDone}:null};}
 function emitRoom(r){for(const p of r.players.values())io.to(p.id).emit("state",roomSnapshot(r,p));}
 function start(r){
  if(r.players.size<4)return false;
  const roles=[...ROLES].sort(()=>Math.random()-.5),missions=[...MISSIONS].sort(()=>Math.random()-.5);
- [...r.players.values()].forEach((p,i)=>{p.role=roles[i];p.mission=missions[i];p.hand=[];p.res={money:5,safety:5,fame:0,influence:1};p.stats={info:0,trades:0,turns:0,roleUsed:false};p.locked=false;p.choice=null;p.score=0;draw(p,4);});
- r.started=true;r.phase="planning";r.round=1;r.maxRounds=8;r.stability=70;r.event=EVENTS[0];r.log=[];
+ [...r.players.values()].forEach((p,i)=>{p.role=roles[i];p.mission=missions[i];p.hand=[];p.res={money:5,safety:5,fame:0,influence:1};p.stats={info:0,trades:0,turns:0,roleUsed:false};p.locked=false;p.choice=null;p.score=0;});
+ r.started=true;r.phase="planning";r.round=1;r.maxRounds=8;r.stability=70;r.event=EVENTS[0];r.alternateHistory=null;r.realHistory=null;r.log=[];
  log(r,"遊戲開始：玩家各自收到角色與秘密任務。");log(r,`公共事件：${r.event.name}`);
  return true;
 }
@@ -95,61 +116,10 @@ function finish(r){
  log(r,`遊戲結束，${ranking[0].name} 以 ${ranking[0].score.toFixed(1)} 分獲勝。`);
  emitRoom(r);
 }
-function resolve(r){
- const ps=[...r.players.values()];
- const choices=ps.map(p=>({p,c:p.choice||{}}));
- const stanceCounts={};
- for(const {p,c} of choices){if(c.stance){stanceCounts[c.stance]=(stanceCounts[c.stance]||0)+1;const option=r.event.options?.find(o=>o.id===c.stance);if(option?.personal){for(const [k,v] of Object.entries(option.personal))if(k in p.res)p.res[k]=clamp(p.res[k]+v);log(r,`${p.name} 選擇「${option.label}」：${option.result}`);}}}
- const leading=Object.entries(stanceCounts).sort((a,b)=>b[1]-a[1]);
- const winningStance=leading.length&&(!leading[1]||leading[0][1]>leading[1][1])?leading[0][0]:null;
- const winningOption=r.event.options?.find(o=>o.id===winningStance);
- if(winningOption){r.stability=Math.max(0,Math.min(100,r.stability+(winningOption.stability||0)));log(r,`歷史抉擇結果：${winningOption.label}（${stanceCounts[winningStance]} 票）。${winningOption.result}`);}
- else if(r.event.options){log(r,"歷史抉擇平票：社會出現不同立場，未形成多數共識。");}
- const anyTrick=choices.some(x=>x.c.card?.effect==="rumor");
- let fund=0,social=0,usedInfo=0;
- for(const {p,c} of choices){
-  if(c.fund){const n=Math.min(c.fund,p.res.money);p.res.money-=n;fund+=n+(p.role.id==="worker"?1:0);}
-  if(!c.card)continue;
-  const card=c.card;p.stats.turns++;
-  const story=CARD_STORIES[card.id];const picked=story?.choices.find(x=>x.id===c.cardChoice);if(picked){for(const [k,v] of Object.entries(picked.effect))p.res[k]=clamp(p.res[k]+v);log(r,`${p.name} 在「${card.name}」選擇「${picked.label}」：${picked.desc}。`);}
-  const kind=r.event.kind;
-  switch(card.effect){
-   case "whisper":p.res.influence++;p.stats.info++;usedInfo++;break;
-   case "invest":p.res.money+=3+(kind==="economy"?1:0);break;
-   case "headline":p.res.fame+=2+(anyTrick?1:0);p.stats.info++;usedInfo++;break;
-   case "organize":p.res.fame+=2+(kind==="social"?1:0);p.res.safety++;social++;break;
-   case "influence":p.res.influence+=2+(kind==="power"?1:0);break;
-   case "cover":p.res.safety+=2;break;
-   case "rumor":p.res.fame+=2;break;
-   case "public":p.res.fame+=3+(kind==="social"?1:0);p.res.safety--;social++;break;
-   case "favor":p.res.money++;p.res.influence++;break;
-   case "resilience":p.res.safety++;if(r.stability<50)p.res.fame++;break;
-   case "petition":p.res.fame+=2;p.res.safety--;r.stability--;social++;break;
-   case "check":p.res.fame++;p.res.influence++;p.stats.info++;usedInfo++;break;
-  }
-  if(p.role.id==="official"&&card.type==="權力"&&!p.stats.roleUsed){p.res.influence++;p.stats.roleUsed=true;}
-  if(p.role.id==="entrepreneur"&&card.type==="經濟"&&!p.stats.roleUsed){p.res.money++;p.stats.roleUsed=true;}
-  if(p.role.id==="student"&&card.type==="社會"&&!p.stats.roleUsed){p.res.fame++;p.stats.roleUsed=true;}
-  if(p.role.id==="editor"&&card.type==="情報"){p.res.safety++;p.stats.info++;usedInfo++;}
-  for(const k of Object.keys(p.res))p.res[k]=clamp(p.res[k]);
- }
- if(r.event.kind==="fund"){
-  if(fund>=r.event.goal){ps.forEach(p=>p.res.fame=clamp(p.res.fame+1));log(r,`公共供給成功：投入 ${fund}/${r.event.goal}，全體獲得聲望。`);}
-  else{r.stability=clamp(r.stability-10);ps.forEach(p=>p.res.safety=clamp(p.res.safety-1));log(r,`公共供給未達標：投入 ${fund}/${r.event.goal}，社會穩定下降。`);}
- }
- if(r.event.kind==="life")ps.forEach(p=>{if(p.res.money<2)p.res.safety=clamp(p.res.safety-1)});
- if(r.event.kind==="cooperate"&&social>=3)ps.forEach(p=>p.res.fame=clamp(p.res.fame+1));
- if(r.event.kind==="turn"){ps.forEach(p=>p.res.safety=clamp(p.res.safety+1));const top=ps.slice().sort((a,b)=>b.res.fame-a.res.fame)[0];if(top)top.res.fame=clamp(top.res.fame+1);}
- if(r.event.kind==="industry"){const top=ps.slice().sort((a,b)=>b.res.money-a.res.money)[0];if(top)top.res.fame=clamp(top.res.fame+2);}
- if(r.event.kind==="debate"){const top=ps.slice().sort((a,b)=>b.res.fame-a.res.fame)[0];if(top)top.res.influence=clamp(top.res.influence+1);}
- if(r.event.kind==="info"||r.event.kind==="press")ps.forEach(p=>{if(p.choice?.card?.type==="情報")p.res.safety=clamp(p.res.safety+1)});
- log(r,`本回合行動已同時揭露。${usedInfo?`共出現 ${usedInfo} 次情報行動。`:""}`);
- r.phase="resolved";emitRoom(r);
-}
-function next(r){
+function resolve(r){\n const ps=[...r.players.values()];const counts={};\n for(const p of ps){const id=p.choice?.actionId;if(id)counts[id]=(counts[id]||0)+1;}\n const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);\n const winner=ranked.length&&(!ranked[1]||ranked[0][1]>ranked[1][1])?ranked[0][0]:null;\n const chosen=r.event.actions.find(a=>a.id===winner);\n const details=ps.map(p=>({name:p.name,role:p.role.name,action:r.event.actions.find(a=>a.id===p.choice?.actionId)?.label||"未能作出選擇"}));\n r.alternateHistory=chosen?{title:chosen.label,description:chosen.desc,details}:{title:"沒有形成共同決定",description:"玩家採取不同做法，現場沒有形成多數方案。有人選擇自保，有人試圖留下紀錄，也有人保持沉默。",details};\n r.realHistory=r.event.realHistory;\n for(const p of ps){const action=r.event.actions.find(a=>a.id===p.choice?.actionId);if(action)p.stats.turns++;}\n log(r,chosen?"多數行動："+chosen.label+"。"+chosen.desc:"本回合沒有形成多數行動，現場出現分歧。");\n for(const d of details)log(r,d.name+"（"+d.role+"）："+d.action);\n log(r,"平行歷史與真實歷史已揭曉。");r.phase="resolved";emitRoom(r);\n}\nfunction next(r){
  r.round++;
  if(r.round>r.maxRounds){finish(r);return;}
- r.phase="planning";r.event=EVENTS[r.round-1] || EVENTS[EVENTS.length-1];
+ r.phase="planning";r.event=EVENTS[r.round-1] || EVENTS[EVENTS.length-1];r.alternateHistory=null;r.realHistory=null;
  for(const p of r.players.values()){p.locked=false;p.choice=null;p.stats.roleUsed=false;draw(p,1);}
  log(r,`第 ${r.round} 回合開始：${r.event.name}（${r.event.era}）。`);
  emitRoom(r);
@@ -175,24 +145,7 @@ io.on("connection",socket=>{
   if(!start(r))return socket.emit("errorMsg","至少需要 4 位玩家才能開始。");
   emitRoom(r);
  });
- socket.on("playCard",({cardUid,fund=0,bluff=false,stance="",cardChoice=""})=>{
-  const r=findRoom(socket.id),p=r?.players.get(socket.id);
-  if(!r||!p||r.phase!=="planning"||p.locked)return;
-  const card=p.hand.find(c=>c.uid===cardUid);
-  if(!card)return socket.emit("errorMsg","找不到這張牌。");
-  if(p.res.money<card.cost)return socket.emit("errorMsg","資金不足。");
-  p.res.money-=card.cost;p.hand=p.hand.filter(c=>c.uid!==cardUid);
-  p.choice={card,fund:Math.max(0,Math.min(3,Number(fund)||0)),bluff:!!bluff,stance:String(stance||""),cardChoice:String(cardChoice||"")};p.locked=true;
-  log(r,`${p.name} 已秘密提交行動。`);
-  if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);
- });
- socket.on("pass",({stance=""}={})=>{
-  const r=findRoom(socket.id),p=r?.players.get(socket.id);
-  if(!r||!p||r.phase!=="planning"||p.locked)return;
-  p.choice={card:null,fund:0,stance:String(stance||"")};p.locked=true;log(r,`${p.name} 選擇保留手牌。`);
-  if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);
- });
- socket.on("nextRound",()=>{
+ socket.on("chooseAction",({actionId})=>{\n  const r=findRoom(socket.id),p=r?.players.get(socket.id);\n  if(!r||!p||r.phase!=="planning"||p.locked)return;\n  if(!r.event.actions.some(a=>a.id===String(actionId)))return socket.emit("errorMsg","請選擇本回合提供的行動。");\n  p.choice={actionId:String(actionId)};p.locked=true;log(r,p.name+" 已秘密提交自己的決定。");\n  if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);\n });\n socket.on("nextRound",()=>{
   const r=findRoom(socket.id);if(!r||r.phase!=="resolved")return;
   if(r.host!==socket.id)return socket.emit("errorMsg","只有房主可以推進回合。");
   next(r);
