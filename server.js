@@ -41,18 +41,14 @@ const CARDS = [
  {id:"rumorcheck",name:"查證消息",type:"情報",cost:1,desc:"獲得 1 點聲望與 1 點影響力。",effect:"check"}
 ];
 const EVENTS = [
- {name:"物資分配危機",era:"戰後初期",desc:"物資供應吃緊。每位玩家可投入 0～3 點資金，總投入達標將讓全體受益。",kind:"fund",goal:7},
- {name:"制度重整",era:"威權建立",desc:"公共制度重新調整。本回合權力牌效果額外增加 1 點影響力。",kind:"power"},
- {name:"消息流通受限",era:"戒嚴時期",desc:"資訊傳播受到限制。本回合情報牌使用者額外獲得 1 點安全。",kind:"info"},
- {name:"出口市場擴張",era:"經濟起飛",desc:"外銷需求增加。本回合經濟牌額外獲得 1 點資金。",kind:"economy"},
- {name:"地方建設協商",era:"經濟起飛",desc:"地方發展需要資源協調。資金投入公共事件可獲得額外貢獻。",kind:"local"},
- {name:"社會聲音浮現",era:"社會變遷",desc:"公共討論逐漸增加。本回合社會牌效果額外增加 1 點聲望。",kind:"social"},
- {name:"家庭生活壓力",era:"戰後社會",desc:"生活成本上升。回合結算時，資金少於 2 的玩家失去 1 點安全。",kind:"life"},
- {name:"報刊消息流傳",era:"戒嚴時期",desc:"各種消息在社會流傳。所有玩家本回合使用情報牌時，額外獲得 1 點影響力。",kind:"press"},
- {name:"產業投資機會",era:"經濟起飛",desc:"新產業帶來機會。資金最多的玩家獲得 2 點聲望。",kind:"industry"},
- {name:"社會協力",era:"社會變遷",desc:"若至少三位玩家使用社會或人脈牌，全體玩家獲得 1 點聲望。",kind:"cooperate"},
- {name:"政策辯論",era:"制度變動",desc:"公共議題引發辯論。回合結算後聲望最高者獲得 1 點影響力。",kind:"debate"},
- {name:"時代轉折",era:"政治轉型",desc:"新的公共議題浮現。全體玩家獲得 1 點安全，聲望最高者額外獲得 1 點聲望。",kind:"turn"}
+ {id:"1945",date:"1945 年｜戰後接收",era:"戰後接收",name:"政權交接：新的開始？",desc:"日本戰敗後，臺灣由中華民國政府接收。初期民眾對戰後新局抱有期待，但接收行政、物資短缺、通貨膨脹與文化差異，也逐漸累積社會不滿。",background:"1945 年 8 月日本宣布投降；10 月 25 日，國民政府代表在臺北接受日軍投降。臺灣從日本殖民統治轉入中華民國統治。接收初期面臨行政人員更替、物資與經濟問題，部分民眾對新政權的期待與實際經驗出現落差。",question:"面對戰後治理與民間不滿，當時的公共政策應優先採取哪個方向？",options:[{id:"dialogue",label:"公開溝通與地方參與",desc:"增加地方人士參與、公開說明政策，降低治理落差。",personal:{fame:1,safety:1},result:"溝通與參與有助於建立信任，但需要時間與行政協調。",stability:2},{id:"control",label:"集中行政權力、快速整頓",desc:"以集中決策加速接收與秩序重建。",personal:{influence:2,money:1},result:"集中決策可能提高短期行政效率，也可能擴大民間與政府的距離。",stability:-2}],kind:"history"},
+ {id:"1947",date:"1947 年｜二二八事件",era:"社會衝突",name:"二二八事件：衝突如何擴大？",desc:"查緝私菸引發衝突，後續抗議迅速擴大。政府軍事鎮壓造成嚴重傷亡，事件成為臺灣社會長期的創傷。",background:"1947 年 2 月 27 日，臺北查緝私菸時發生衝突，隔日引發群眾抗議，隨後擴大至全臺。各地出現要求改革與處理官民衝突的訴求；政府增派軍隊來臺並展開鎮壓，造成大量死傷與逮捕。事件的受難者、家屬與社會記憶長期受到壓抑。",question:"當社會衝突快速升高，政府應如何回應民間訴求？",options:[{id:"investigate",label:"調查責任、協商改革",desc:"先停止暴力、調查衝突原因，與地方代表協商。",personal:{fame:2,safety:1},result:"協商與調查提供了修補信任的可能，但需要政治意願與制度保障。",stability:2},{id:"suppress",label:"以武力迅速恢復秩序",desc:"將治安與控制局勢放在最優先位置。",personal:{influence:2,safety:-1},result:"強制手段可能壓制公開抗議，卻會加深恐懼、傷害與社會裂痕。",stability:-4}],kind:"history"},
+ {id:"1949",date:"1949 年｜戒嚴與冷戰",era:"威權體制",name:"戒嚴體制：安全與自由",desc:"國共內戰局勢改變，大量軍民隨政府來臺。政府以動員戡亂與反共安全為由，建立長期戒嚴及政治管制。",background:"1949 年 5 月 19 日，臺灣省政府宣布戒嚴，翌日起實施。其後戒嚴體制與《動員戡亂時期臨時條款》、黨國體制及各種法令相互作用，限制集會、結社、出版與政治活動。冷戰反共架構也影響臺灣的內政與國際處境。",question:"在冷戰與國家安全壓力下，社會應如何看待安全措施的界線？",options:[{id:"rights",label:"保留司法監督與基本權利",desc:"安全措施須有明確界線、程序與監督。",personal:{fame:2,safety:1},result:"權利保障能降低權力濫用風險，但政治環境可能使改革遭遇阻力。",stability:1},{id:"security",label:"擴大管制以確保安全",desc:"支持更廣泛的監控與限制，以防範被視為威脅的活動。",personal:{influence:2,money:1},result:"管制可能強化統治者的控制能力，也使異議與社會信任承受更大壓力。",stability:-3}],kind:"history"},
+ {id:"1953",date:"1950 年代｜土地改革",era:"農村轉型",name:"土地改革：土地應屬於誰？",desc:"政府推動三七五減租、公地放領與耕者有其田，改變農村土地關係，也重塑地主、佃農與政府之間的利益。",background:"戰後臺灣農村存在地主與佃農間的土地租佃問題。政府自 1949 年起推動三七五減租，1951 年辦理公地放領，1953 年實施耕者有其田。改革改善部分佃農的土地取得與生計，也透過補償方式影響地主資產，並為後續工業化提供條件。",question:"土地改革如何兼顧農民生計、財產權與社會公平？",options:[{id:"tenant",label:"優先保障耕作者",desc:"讓實際耕作的農民取得土地與較穩定的收入。",personal:{fame:2,money:1},result:"農民土地權益提高，有助於農村結構改變；改革仍需處理補償與執行差異。",stability:2},{id:"owner",label:"優先保障原地主補償",desc:"重視原地主財產補償與制度穩定。",personal:{money:2,influence:1},result:"補償安排有助於降低部分財產爭議，但土地分配改革的速度與受益程度可能受影響。",stability:-1}],kind:"history"},
+ {id:"1966",date:"1960 年代｜出口導向工業化",era:"經濟轉型",name:"加工出口：成長的代價",desc:"臺灣逐步轉向出口導向工業化，加工出口區與中小企業發展帶來工作機會，也改變勞動、家庭與城鄉生活。",background:"1960 年代臺灣推動出口導向政策，1966 年高雄加工出口區設立，吸引外資並促進製造業出口。工業化帶來就業與外匯，也伴隨長工時、勞動保障不足、女性勞動與城鄉人口移動等社會變化。",question:"經濟成長時，政策應如何分配發展成果？",options:[{id:"growth",label:"優先擴大投資與出口",desc:"集中資源吸引投資、擴大產能與就業。",personal:{money:2,influence:1},result:"產業擴張能帶動經濟，但若缺乏配套，勞動條件與分配問題可能累積。",stability:0},{id:"labor",label:"同步強化勞動保障",desc:"將工安、工時與勞動權益納入發展政策。",personal:{fame:2,safety:1},result:"保障勞工有助於分享成長成果，但可能增加企業短期成本與協調難度。",stability:2}],kind:"history"},
+ {id:"1971",date:"1970 年代｜外交變局與經濟建設",era:"國際局勢",name:"外交震盪：內外壓力",desc:"臺灣在國際外交上遭遇重大挫折，同時推動十大建設與產業升級，社會面臨安全、經濟與政治改革等多重課題。",background:"1971 年中華民國退出聯合國，1970 年代國際承認情勢持續變化。政府推動十大建設等大型公共工程，改善交通與基礎建設；石油危機與國際局勢也帶來經濟挑戰。國內對政治代表性與改革的討論逐漸增加。",question:"面對國際孤立與經濟壓力，資源應優先投入何處？",options:[{id:"infrastructure",label:"基礎建設與產業升級",desc:"以公共工程與產業投資強化經濟韌性。",personal:{money:2,influence:1},result:"基礎建設可能提升長期發展條件，但資源分配與政策透明度仍需監督。",stability:1},{id:"participation",label:"擴大政治參與與公共討論",desc:"增加社會參與，回應政治代表性與改革需求。",personal:{fame:2,safety:1},result:"公共參與有助於回應社會變化，但改革過程可能引發既有權力結構的衝突。",stability:1}],kind:"history"},
+ {id:"1979",date:"1979 年｜美麗島事件",era:"民主運動",name:"美麗島事件：誰能參與公共政治？",desc:"高雄舉辦世界人權日活動，警方與群眾發生衝突。後續逮捕與軍法審判，引發國內外對人權與民主的關注。",background:"1979 年 12 月 10 日，黨外人士在高雄舉辦世界人權日紀念活動，現場發生警民衝突。事件後多名民主運動人士遭逮捕並接受軍法審判，辯護律師與家屬也受到社會關注。美麗島事件成為臺灣民主運動的重要轉折之一。",question:"當人民要求集會、言論與政治參與時，社會應如何回應？",options:[{id:"open",label:"保障集會與公開對話",desc:"讓不同政治立場有和平表達與辯論的空間。",personal:{fame:2,safety:1},result:"開放對話能拓展公共參與，但也需要制度承接衝突與不同意見。",stability:2},{id:"restrict",label:"限制集會以維持秩序",desc:"以治安與政治穩定為由限制集會活動。",personal:{influence:2,safety:-1},result:"限制可能減少街頭衝突，卻會使政治權利與社會信任受到更大質疑。",stability:-3}],kind:"history"},
+ {id:"1987",date:"1987 年｜解除戒嚴",era:"民主轉型",name:"解嚴前夕：如何走向改變？",desc:"1987 年 7 月 15 日，臺灣解除戒嚴。長期政治管制開始鬆動，社會運動、政黨競爭與民主改革進入新階段。",background:"1987 年 7 月 15 日，臺灣正式解除戒嚴，但解嚴並不代表民主化立即完成。報禁、黨禁等限制逐步鬆動，社會運動與政治改革持續推進，後續仍經歷國會改革、總統直選等重要變化。",question:"政治轉型開始時，應如何處理過去的傷痕並建立新制度？",options:[{id:"transitional",label:"推動制度改革與歷史調查",desc:"建立民主制度，面對過去的人權侵害與歷史記憶。",personal:{fame:2,safety:1},result:"改革與調查有助於建立制度信任，但真相、責任與社會和解需要長期努力。",stability:2},{id:"stability",label:"優先維持秩序、漸進調整",desc:"以穩定為優先，逐步處理制度與歷史爭議。",personal:{money:1,influence:2},result:"漸進調整可能降低短期震盪，但若缺乏明確改革，也可能延後權利保障與歷史釐清。",stability:-1}],kind:"history"}
 ];
 const rand = a => a[Math.floor(Math.random()*a.length)];
 const clamp = n => Math.max(0,Math.min(20,n));
@@ -88,6 +84,13 @@ function finish(r){
 function resolve(r){
  const ps=[...r.players.values()];
  const choices=ps.map(p=>({p,c:p.choice||{}}));
+ const stanceCounts={};
+ for(const {p,c} of choices){if(c.stance){stanceCounts[c.stance]=(stanceCounts[c.stance]||0)+1;const option=r.event.options?.find(o=>o.id===c.stance);if(option?.personal){for(const [k,v] of Object.entries(option.personal))if(k in p.res)p.res[k]=clamp(p.res[k]+v);}}}
+ const leading=Object.entries(stanceCounts).sort((a,b)=>b[1]-a[1]);
+ const winningStance=leading.length&&(!leading[1]||leading[0][1]>leading[1][1])?leading[0][0]:null;
+ const winningOption=r.event.options?.find(o=>o.id===winningStance);
+ if(winningOption){r.stability=clamp(r.stability+(winningOption.stability||0));log(r,`歷史抉擇結果：${winningOption.label}（${stanceCounts[winningStance]} 票）。${winningOption.result}`);}
+ else if(r.event.options){log(r,"歷史抉擇平票：社會出現不同立場，未形成多數共識。");}
  const anyTrick=choices.some(x=>x.c.card?.effect==="rumor");
  let fund=0,social=0,usedInfo=0;
  for(const {p,c} of choices){
@@ -157,21 +160,21 @@ io.on("connection",socket=>{
   if(!start(r))return socket.emit("errorMsg","至少需要 4 位玩家才能開始。");
   emitRoom(r);
  });
- socket.on("playCard",({cardUid,fund=0,bluff=false})=>{
+ socket.on("playCard",({cardUid,fund=0,bluff=false,stance=""})=>{
   const r=findRoom(socket.id),p=r?.players.get(socket.id);
   if(!r||!p||r.phase!=="planning"||p.locked)return;
   const card=p.hand.find(c=>c.uid===cardUid);
   if(!card)return socket.emit("errorMsg","找不到這張牌。");
   if(p.res.money<card.cost)return socket.emit("errorMsg","資金不足。");
   p.res.money-=card.cost;p.hand=p.hand.filter(c=>c.uid!==cardUid);
-  p.choice={card,fund:Math.max(0,Math.min(3,Number(fund)||0)),bluff:!!bluff};p.locked=true;
+  p.choice={card,fund:Math.max(0,Math.min(3,Number(fund)||0)),bluff:!!bluff,stance:String(stance||"")};p.locked=true;
   log(r,`${p.name} 已秘密提交行動。`);
   if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);
  });
- socket.on("pass",()=>{
+ socket.on("pass",({stance=""}={})=>{
   const r=findRoom(socket.id),p=r?.players.get(socket.id);
   if(!r||!p||r.phase!=="planning"||p.locked)return;
-  p.choice={card:null,fund:0};p.locked=true;log(r,`${p.name} 選擇保留手牌。`);
+  p.choice={card:null,fund:0,stance:String(stance||"")};p.locked=true;log(r,`${p.name} 選擇保留手牌。`);
   if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);
  });
  socket.on("nextRound",()=>{
