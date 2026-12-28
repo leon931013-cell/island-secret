@@ -16,6 +16,7 @@ const ROLES = [
  {id:"editor",name:"報社編輯",skill:"在字句間留下真相",desc:"你必須在新聞查證、讀者知情與出版風險之間做決定。",inner:"桌上那份稿子寫著有人被帶走，消息來源卻不願具名。老闆提醒我，報社還有一大家子員工要養。我想讓讀者知道真相，但我也怕下一個被叫去問話的人就是我。"},
  {id:"student",name:"大學生",skill:"在理想與家人間拉扯",desc:"你開始關心公共議題，也逐漸感受到校園與家庭的壓力。",inner:"同學把傳單塞到我手裡，我想知道這個社會為什麼不能公開討論。但父親說家裡好不容易供我讀書，千萬不要惹事。我不想辜負他，也不想假裝什麼都沒看見。"},
  {id:"worker",name:"加工出口區女工",skill:"維持彼此照應",desc:"你在工廠工作，熟悉產線速度，也看見同事承受的壓力。",inner:"每天站在產線旁，手不能停，眼睛也不能離開機器。家裡等著我寄錢回去，隔壁的同事卻因為受傷不敢請假。我想替大家說話，但我不能失去這份工作。"},
+ {id:"police",name:"基層警員",skill:"在命令與良知間選擇",desc:"你負責執行巡查、維持秩序，也可能在現場看見命令傷害無辜者。",inner:"長官要求我照命令辦事，街坊卻是我每天會遇見的人。我知道拒絕命令可能丟掉工作，也知道每一次執行都可能改變別人的一生。"},
  {id:"merchant",name:"地方仕紳／商人",skill:"維繫地方關係",desc:"你熟悉地方人情與行政窗口，常被鄰里請託協調事情。",inner:"鄰居來求我幫忙，公所的人也等著我表態。大家都說我有門路，可我知道每一次開口都有人情債。我想幫助鄰里，又怕得罪真正掌握資源的人。"}
 ];
 const MISSIONS = [
@@ -86,6 +87,49 @@ const REAL_HISTORY={
 };
 for(const e of EVENTS){e.actions=(ACTIONS[e.id]||[]).map(x=>({id:x[0],label:x[1],desc:x[2]}));e.realHistory=REAL_HISTORY[e.id]||e.background;}
 
+
+const ROLE_ACTIONS = {
+ official:[
+  {id:"official_hold",label:"壓下公文",desc:"把敏感陳情先留在抽屜，避免上級追究，也讓問題暫時無法被看見。"},
+  {id:"official_leak",label:"通風報信",desc:"私下提醒可能受影響的人，讓他們有時間準備，但你可能因此失去職位。"},
+  {id:"official_forward",label:"照程序呈報",desc:"將現場紀錄正式送交上級，留下行政軌跡，也可能讓當事人暴露。"}
+ ],
+ police:[
+  {id:"police_release",label:"放行／私下放人",desc:"利用現場職權讓被扣留者離開，承擔違抗命令的風險。"},
+  {id:"police_seal",label:"查封／扣押",desc:"依命令封鎖現場或扣留物件，迅速控制局勢，但可能傷害無辜者。"},
+  {id:"police_warn",label:"暗中示警",desc:"提前提醒可能遭盤查的人，讓他們避開危險，也可能被同僚察覺。"}
+ ],
+ editor:[
+  {id:"editor_print",label:"刊印消息",desc:"把查證後的消息送上版面，讓社會知道現場發生什麼事，承擔出版風險。"},
+  {id:"editor_burn",label:"燒毀稿件",desc:"銷毀可能牽連消息來源的稿件，保護同事與線人，也可能讓證據消失。"},
+  {id:"editor_hide",label:"暗藏底稿",desc:"保留原始稿件與證言，等待更安全的時機，但若被搜出將連累報社。"}
+ ],
+ student:[
+  {id:"student_distribute",label:"散發傳單",desc:"把消息與訴求帶進校園和街頭，擴大討論，也讓自己成為注意對象。"},
+  {id:"student_document",label:"記錄目擊證言",desc:"整理時間、地點與當事人說法，留下可供查證的紀錄。"},
+  {id:"student_shelter",label:"協助同伴躲避",desc:"陪伴受壓力的同學暫避風頭，先確保人身安全。"}
+ ],
+ worker:[
+  {id:"worker_stop",label:"暫停產線",desc:"以停工提醒雇主正視工安或勞動問題，可能爭取改善，也可能失去工資。"},
+  {id:"worker_record",label:"記錄工傷與工時",desc:"私下整理工作紀錄，留下具體證據，避免問題被說成個案。"},
+  {id:"worker_warn",label:"通知工友避險",desc:"提醒同事注意搜查、危險設備或臨時命令，維持彼此照應。"}
+ ],
+ merchant:[
+  {id:"merchant_lobby",label:"出面斡旋",desc:"運用地方人脈向各方協調，爭取緩衝空間，但可能欠下人情。"},
+  {id:"merchant_supply",label:"提供物資與藏身處",desc:"動用店面、倉庫或人脈支援有需要的人，承擔被牽連的風險。"},
+  {id:"merchant_withdraw",label:"切割關係自保",desc:"暫停提供協助，避免生意與家人受到波及，也可能失去地方信任。"}
+ ],
+ entrepreneur:[
+  {id:"entrepreneur_protect",label:"保住員工薪水",desc:"先動用工廠資源維持員工生計，可能犧牲短期利潤。"},
+  {id:"entrepreneur_obey",label:"配合政策命令",desc:"接受官方安排以維持工廠運作，也可能讓員工承受不合理要求。"},
+  {id:"entrepreneur_negotiate",label:"與工人協商",desc:"公開討論工時、工安與訂單壓力，尋找折衷但耗費時間。"}
+ ]
+};
+function roleActionsFor(p,event){
+ const pool=ROLE_ACTIONS[p.role?.id]||ROLE_ACTIONS.student;
+ return pool.map(a=>({...a,desc:a.desc+"（"+event.era+"現場）"}));
+}
+
 const rand = a => a[Math.floor(Math.random()*a.length)];
 const clamp = n => Math.max(0,Math.min(20,n));
 const roomCode = () => crypto.randomBytes(3).toString("hex").toUpperCase();
@@ -97,12 +141,12 @@ function makePlayer(socketId,name){
 function log(r,msg){r.log.push({id:uid(),msg,at:Date.now()});if(r.log.length>60)r.log.shift();}
 function draw(p,n=1){for(let i=0;i<n;i++){const card=rand(CARDS);p.hand.push({...card,uid:uid(),history:CARD_STORIES[card.id]});}}
 function publicPlayer(p){return {id:p.id,name:p.name,role:p.role?{id:p.role.id,name:p.role.name,skill:p.role.skill,desc:p.role.desc}:null,res:p.res,locked:p.locked,online:p.online,stats:p.stats,score:p.score,missionDone:p.missionDone};}
-function roomSnapshot(r,p){return {code:r.code,host:r.host,started:r.started,phase:r.phase,round:r.round,maxRounds:r.maxRounds,event:r.event,alternateHistory:r.alternateHistory||null,realHistory:r.realHistory||null,stability:r.stability,players:[...r.players.values()].map(publicPlayer),log:r.log.slice(-16),you:p?{id:p.id,role:p.role,mission:p.mission,hand:p.hand,res:p.res,locked:p.locked,stats:p.stats,score:p.score,missionDone:p.missionDone}:null};}
+function roomSnapshot(r,p){return {code:r.code,host:r.host,started:r.started,phase:r.phase,round:r.round,maxRounds:r.maxRounds,event:r.event,alternateHistory:r.alternateHistory||null,realHistory:r.realHistory||null,stability:r.stability,players:[...r.players.values()].map(publicPlayer),log:r.log.slice(-16),you:p?{id:p.id,role:p.role,mission:p.mission,hand:p.hand,res:p.res,locked:p.locked,stats:p.stats,score:p.score,missionDone:p.missionDone}:null,myActions:p&&r.started?roleActionsFor(p,r.event):[]};}
 function emitRoom(r){for(const p of r.players.values())io.to(p.id).emit("state",roomSnapshot(r,p));}
 function start(r){
  if(r.players.size<4)return false;
  const roles=[...ROLES].sort(()=>Math.random()-.5),missions=[...MISSIONS].sort(()=>Math.random()-.5);
- [...r.players.values()].forEach((p,i)=>{p.role=roles[i];p.mission=missions[i];p.hand=[];p.res={money:5,safety:5,fame:0,influence:1};p.stats={info:0,trades:0,turns:0,roleUsed:false};p.locked=false;p.choice=null;p.score=0;});
+ [...r.players.values()].forEach((p,i)=>{p.role=roles[i];p.mission=missions[i];p.hand=[];p.res={money:5,safety:5,fame:0,influence:1};p.stats={info:0,trades:0,turns:0,roleUsed:false};p.locked=false;p.choice=null;p.score=0;p.actions=roleActionsFor(p,EVENTS[0]);});
  r.started=true;r.phase="planning";r.round=1;r.maxRounds=8;r.stability=70;r.event=EVENTS[0];r.alternateHistory=null;r.realHistory=null;r.log=[];
  log(r,"遊戲開始：玩家各自收到角色與秘密任務。");log(r,`公共事件：${r.event.name}`);
  return true;
@@ -113,16 +157,24 @@ function finish(r){
  emitRoom(r);
 }
 function resolve(r){
- const ps=[...r.players.values()];const counts={};
- for(const p of ps){const id=p.choice?.actionId;if(id)counts[id]=(counts[id]||0)+1;}
- const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
- const winner=ranked.length&&(!ranked[1]||ranked[0][1]>ranked[1][1])?ranked[0][0]:null;
- const chosen=r.event.actions.find(a=>a.id===winner);
- const details=ps.map(p=>({name:p.name,role:p.role.name,action:r.event.actions.find(a=>a.id===p.choice?.actionId)?.label||"未能作出選擇"}));
- r.alternateHistory=chosen?{title:chosen.label,description:chosen.desc,details}:{title:"沒有形成共同決定",description:"玩家採取不同做法，現場沒有形成多數方案。有人選擇自保，有人試圖留下紀錄，也有人保持沉默。",details};
+ const ps=[...r.players.values()];
+ const details=ps.map(p=>{
+  const action=p.actions?.find(a=>a.id===p.choice?.actionId);
+  return {name:p.name,role:p.role.name,action:action?.label||"沒有完成行動",desc:action?.desc||""};
+ });
+ const active=details.filter(d=>d.action!=="沒有完成行動");
+ const summary=active.length?active.map(d=>d.role+"選擇「"+d.action+"」").join("；"):"本回合沒有人採取行動";
+ const cooperation=active.length>=Math.ceil(ps.length*0.6);
+ r.alternateHistory={
+  title:cooperation?"不同身分的行動交織成新的局面":"各自的選擇留下了分歧",
+  description:cooperation
+   ?"這個現場不是由單一英雄改變，而是不同位置的人各自運用手中的權力與資源。"+summary+"。這些行動共同改變了事件的走向；有人提供消息，有人放行，有人留下紀錄，也有人選擇自保。"
+   :"玩家沒有形成足夠的協同行動。"+summary+"。有人願意承擔風險，也有人選擇保護自己與家人，現場因此留下未解的裂縫。",
+  details
+ };
  r.realHistory=r.event.realHistory;
- for(const p of ps){const action=r.event.actions.find(a=>a.id===p.choice?.actionId);if(action)p.stats.turns++;}
- log(r,chosen?"多數行動："+chosen.label+"。"+chosen.desc:"本回合沒有形成多數行動，現場出現分歧。");
+ for(const p of ps){if(p.choice?.actionId)p.stats.turns++;}
+ log(r,"各角色的專屬行動已揭曉。");
  for(const d of details)log(r,d.name+"（"+d.role+"）："+d.action);
  log(r,"平行歷史與真實歷史已揭曉。");r.phase="resolved";emitRoom(r);
 }
@@ -130,7 +182,7 @@ function next(r){
  r.round++;
  if(r.round>r.maxRounds){finish(r);return;}
  r.phase="planning";r.event=EVENTS[r.round-1] || EVENTS[EVENTS.length-1];r.alternateHistory=null;r.realHistory=null;
- for(const p of r.players.values()){p.locked=false;p.choice=null;p.stats.roleUsed=false;draw(p,1);}
+ for(const p of r.players.values()){p.locked=false;p.choice=null;p.stats.roleUsed=false;p.actions=roleActionsFor(p,r.event);}
  log(r,`第 ${r.round} 回合開始：${r.event.name}（${r.event.era}）。`);
  emitRoom(r);
 }
@@ -158,7 +210,7 @@ io.on("connection",socket=>{
  socket.on("chooseAction",({actionId})=>{
   const r=findRoom(socket.id),p=r?.players.get(socket.id);
   if(!r||!p||r.phase!=="planning"||p.locked)return;
-  if(!r.event.actions.some(a=>a.id===String(actionId)))return socket.emit("errorMsg","請選擇本回合提供的行動。");
+  if(!p.actions?.some(a=>a.id===String(actionId)))return socket.emit("errorMsg","這不是你這個角色本回合能採取的行動。");
   p.choice={actionId:String(actionId)};p.locked=true;log(r,p.name+" 已秘密提交自己的決定。");
   if([...r.players.values()].every(x=>x.locked))resolve(r);else emitRoom(r);
  });
