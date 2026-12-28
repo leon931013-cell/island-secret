@@ -67,7 +67,7 @@ function start(r){
  if(r.players.size<4)return false;
  const roles=[...ROLES].sort(()=>Math.random()-.5),missions=[...MISSIONS].sort(()=>Math.random()-.5);
  [...r.players.values()].forEach((p,i)=>{p.role=roles[i];p.mission=missions[i];p.hand=[];p.res={money:5,safety:5,fame:0,influence:1};p.stats={info:0,trades:0,turns:0,roleUsed:false};p.locked=false;p.choice=null;p.score=0;draw(p,4);});
- r.started=true;r.phase="planning";r.round=1;r.maxRounds=8;r.stability=70;r.event=rand(EVENTS);r.log=[];
+ r.started=true;r.phase="planning";r.round=1;r.maxRounds=8;r.stability=70;r.event=EVENTS[0];r.log=[];
  log(r,"遊戲開始：玩家各自收到角色與秘密任務。");log(r,`公共事件：${r.event.name}`);
  return true;
 }
@@ -85,11 +85,11 @@ function resolve(r){
  const ps=[...r.players.values()];
  const choices=ps.map(p=>({p,c:p.choice||{}}));
  const stanceCounts={};
- for(const {p,c} of choices){if(c.stance){stanceCounts[c.stance]=(stanceCounts[c.stance]||0)+1;const option=r.event.options?.find(o=>o.id===c.stance);if(option?.personal){for(const [k,v] of Object.entries(option.personal))if(k in p.res)p.res[k]=clamp(p.res[k]+v);}}}
+ for(const {p,c} of choices){if(c.stance){stanceCounts[c.stance]=(stanceCounts[c.stance]||0)+1;const option=r.event.options?.find(o=>o.id===c.stance);if(option?.personal){for(const [k,v] of Object.entries(option.personal))if(k in p.res)p.res[k]=clamp(p.res[k]+v);log(r,`${p.name} 選擇「${option.label}」：${option.result}`);}}}
  const leading=Object.entries(stanceCounts).sort((a,b)=>b[1]-a[1]);
  const winningStance=leading.length&&(!leading[1]||leading[0][1]>leading[1][1])?leading[0][0]:null;
  const winningOption=r.event.options?.find(o=>o.id===winningStance);
- if(winningOption){r.stability=clamp(r.stability+(winningOption.stability||0));log(r,`歷史抉擇結果：${winningOption.label}（${stanceCounts[winningStance]} 票）。${winningOption.result}`);}
+ if(winningOption){r.stability=Math.max(0,Math.min(100,r.stability+(winningOption.stability||0)));log(r,`歷史抉擇結果：${winningOption.label}（${stanceCounts[winningStance]} 票）。${winningOption.result}`);}
  else if(r.event.options){log(r,"歷史抉擇平票：社會出現不同立場，未形成多數共識。");}
  const anyTrick=choices.some(x=>x.c.card?.effect==="rumor");
  let fund=0,social=0,usedInfo=0;
@@ -134,7 +134,7 @@ function resolve(r){
 function next(r){
  r.round++;
  if(r.round>r.maxRounds){finish(r);return;}
- r.phase="planning";r.event=rand(EVENTS);
+ r.phase="planning";r.event=EVENTS[r.round-1] || EVENTS[EVENTS.length-1];
  for(const p of r.players.values()){p.locked=false;p.choice=null;p.stats.roleUsed=false;draw(p,1);}
  log(r,`第 ${r.round} 回合開始：${r.event.name}（${r.event.era}）。`);
  emitRoom(r);
