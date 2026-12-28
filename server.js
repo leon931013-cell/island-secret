@@ -203,4 +203,4 @@ io.on("connection",socket=>{
   const p=r.players.get(socket.id);p.online=false;log(r,`${p.name} 離線。`);emitRoom(r);
  });
 });
-server.listen(PORT,()=>console.log(`島嶼密令運行於 http://localhost:${PORT}`));
+server.listen(PORT, "0.0.0.0", ()=>console.log(`島嶼密令運行於 http://0.0.0.0:${PORT}`));
